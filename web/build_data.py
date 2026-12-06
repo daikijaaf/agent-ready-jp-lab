@@ -45,6 +45,44 @@ def build_samples() -> None:
     print(f"wrote web/samples_data.js ({len(data)} entries)")
 
 
+def _optimize_expectation(html, declared, robots_text, robots_status,
+                          llms_text, llms_status, sitemap):
+    """Run the Python optimizer on a fixture and record the expected
+    before / after / after-pack scores and change items, so the
+    browser app's optimize self-diagnosis can compare its JavaScript
+    port against the definition of record."""
+    from agent_ready_lab.fetch import FetchResult
+    from agent_ready_lab.generate import build_llms_draft
+    from agent_ready_lab.optimize import (apply_robots_proposal,
+                                          diagnose_parts, optimize_html)
+    from agent_ready_lab.parse import parse_html
+
+    def fr(status, text):
+        return FetchResult(url="https://example.jp/", status=status, text=text)
+
+    robots = fr(robots_status, robots_text)
+    llms = fr(llms_status, llms_text)
+    before = diagnose_parts("https://example.jp/", html,
+                            declared_charset=declared, robots=robots,
+                            llms=llms, sitemap=sitemap)
+    opt = optimize_html(html, url="https://example.jp/",
+                        declared_charset=declared)
+    after_charset = "utf-8" if (opt.converted_from or opt.declaration_added) \
+        else declared
+    after = diagnose_parts("https://example.jp/", opt.html,
+                           declared_charset=after_charset, robots=robots,
+                           llms=llms, sitemap=sitemap)
+    draft = build_llms_draft("https://example.jp/", parse_html(html))
+    robots2 = fr(200, apply_robots_proposal(robots_text if robots_status == 200 else ""))
+    pack = diagnose_parts("https://example.jp/", opt.html,
+                          declared_charset=after_charset, robots=robots2,
+                          llms=fr(200, draft), sitemap=sitemap)
+    return {"beforeScore": before.score, "afterScore": after.score,
+            "afterPackScore": pack.score,
+            "changeItems": sorted(c.item for c in opt.changes),
+            "convertedFrom": opt.converted_from}
+
+
 def build_fixtures() -> None:
     good_html = (ROOT / "tests" / "fixtures" / "good.html").read_text(encoding="utf-8")
     bad_html = (ROOT / "tests" / "fixtures" / "bad.html").read_text(encoding="utf-8")
@@ -59,6 +97,8 @@ def build_fixtures() -> None:
             "declaredCharset": "utf-8",
             "expected": {"min": 85,
                          "note": "良い例: スコア 85 以上が期待値（Python 側テストと同一）"},
+            "optimize": _optimize_expectation(
+                good_html, "utf-8", GOOD_ROBOTS, 200, GOOD_LLMS, 200, "found"),
         },
         "bad": {
             "html": bad_html,
@@ -70,6 +110,8 @@ def build_fixtures() -> None:
             "declaredCharset": "shift_jis",
             "expected": {"max": 50,
                          "note": "悪い例: スコア 50 以下が期待値（Python 側テストと同一）"},
+            "optimize": _optimize_expectation(
+                bad_html, "shift_jis", BAD_ROBOTS, 200, "", 404, "absent"),
         },
     }
     out = (

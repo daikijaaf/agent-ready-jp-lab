@@ -65,6 +65,9 @@
       ただし URL 診断では対象サイトへ直接アクセスします。また、任意機能のブラウザ内 LLM を使う場合、
       モデルファイル（約 744MB）を Hugging Face の CDN からダウンロードします。</li>
       <li>ブラウザ内 LLM の出力は、Python 側の実測結果には含まれていません。LLM の判定は決定的スコアとは分けて表示します。</li>
+      <li>「最適化する」は決定的処理のみで、LLM は使いません。機械的に直せる項目（lang、文字コード、説明文、
+      構造化データ、フォームのラベル、画像の alt）だけを直し、直せない項目は理由つきで「手作業が必要な項目」に分けます。
+      推定で入れた内容は下書きであり、公開前に人の確認が必要です。</li>
     </ul>
   </div>
 
@@ -119,6 +122,7 @@
     <button class="action" id="fixture-good">良い例を診断</button>
     <button class="action secondary" id="fixture-bad">悪い例を診断</button>
     <p id="fixture-verdict" class="sub"></p>
+    <p id="fixture-opt-verdict" class="sub"></p>
   </section>
 
   <section id="panel-llm" class="hidden">
@@ -164,6 +168,32 @@
     </table>
     <button class="action secondary" id="draft-btn">決定的チェックから llms.txt 下書きを作る</button>
     <pre id="draft-out" class="hidden"></pre>
+
+    <h3>最適化（決定的処理のみ）</h3>
+    <p class="sub">診断した HTML に対して、機械的に直せる項目だけを修正します。挿入と属性追加のみで、
+    既存の要素や本文テキストは変更しません。推定で入れた内容は「下書き・推定」と明記します。
+    直せない項目は「手作業が必要な項目」として理由つきで表示します。</p>
+    <button class="action" id="opt-btn">最適化する</button>
+    <div id="opt-result" class="hidden">
+      <p id="opt-summary" class="sub"></p>
+      <table>
+        <thead><tr><th>項目</th><th>診断時</th><th>修正後</th><th>パック適用後（想定）</th></tr></thead>
+        <tbody id="opt-body"></tbody>
+      </table>
+      <h3>適用した自動修正</h3>
+      <ul id="opt-changes"></ul>
+      <h3>設置パックで対応する項目</h3>
+      <ul id="opt-pack"></ul>
+      <h3>手作業が必要な項目</h3>
+      <ul id="opt-manual"></ul>
+      <div id="opt-review-wrap" class="hidden">
+        <h3>人の確認が必要な点（自動修正していないもの）</h3>
+        <ul id="opt-review"></ul>
+      </div>
+      <label for="opt-html">修正済み HTML</label>
+      <textarea id="opt-html" readonly></textarea>
+      <button class="action secondary" id="opt-download">修正済み HTML をダウンロード</button>
+    </div>
   </section>
 
   <footer>
@@ -172,6 +202,7 @@
   </footer>
 </main>
 <script src="checks.js"></script>
+<script src="optimize.js"></script>
 <script src="samples_data.js"></script>
 <script src="fixtures_data.js"></script>
 <script src="app.js"></script>
