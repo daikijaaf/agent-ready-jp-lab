@@ -83,6 +83,33 @@ REQUIREMENTS = [
     ("FR-10", "Change records in changes.json / changes.md; documentation generated from code and results",
      ["generate_docs.py"],
      []),
+    ("FR-11", "Optimizer: mechanically fix what a static edit can fix (lang, charset declaration incl. legacy-to-UTF-8 conversion, meta description / OGP drafts, minimal JSON-LD, form labels / autocomplete / inputmode, image alt drafts) with insertions and attribute additions only; every fix recorded with its check id and a draft flag; what static edits cannot reach is separated as manual work with reasons",
+     ["agent_ready_lab/optimize.py"],
+     ["tests/test_optimize.py"]),
+    ("FR-12", "Installation pack and effect measurement: llms.txt draft, robots.txt proposal as a diff against the current policy (the policy decision stays with the operator), the optimized HTML and the change list in one folder; before / after / after-pack scores re-measured with the same 17 checks under the same external conditions",
+     ["agent_ready_lab/optimize.py", "agent_ready_lab/generate.py"],
+     ["tests/test_optimize.py"]),
+    ("FR-13", "Browser app: the optimizer runs in the browser (JavaScript port in web/optimize.js, deterministic only, no LLM), showing fixed HTML, the change list, the manual split and before / after / after-pack scores; fixture self-diagnosis compares the port against the Python expectations embedded by web/build_data.py",
+     ["web/optimize.js", "web/app.js", "web/index.html", "web/build_data.py"],
+     ["web fixture self-diagnosis mode (in-app), verified in headless Chromium"]),
+    ("FR-14", "Engagement registry and evidence trail: clients, sites, industries and contract terms (fixed fee, per-metric unit prices, cap, measurement period) as JSON; an append-only per-engagement log records every applied optimization with its expected effect",
+     ["agent_ready_lab/business/engagements.py", "agent_ready_lab/business/evidence.py"],
+     ["tests/test_business.py"]),
+    ("FR-15", "Outcome metric A — agent task-completion rate: deterministic task simulator over a bounded same-origin crawl (GET only, configurable page cap), industry templates (EC / SaaS / travel), per-task evidence recorded; unknown tasks are excluded from the rate, never guessed",
+     ["agent_ready_lab/business/tasks.py"],
+     ["tests/test_business.py"]),
+    ("FR-16", "Outcome metric B — AI citation / recommendation rate: versioned Japanese question panels (20 per industry, fixed in the repo), judged deterministically over recorded answers; live runs are opt-in through the Anthropic helper, budget-capped with a pre-run estimate; a dry-run judge over recorded answers always works",
+     ["agent_ready_lab/business/citations.py", "agent_ready_lab/business/panels/"],
+     ["tests/test_business.py"]),
+    ("FR-17", "Baselines and re-measurement: measurement bundles are frozen with their conditions (check-catalogue version hash, panel version, crawl budget, model); if conditions differ, the comparison is labelled 比較不能 and no fee may be computed from it",
+     ["agent_ready_lab/business/measure.py"],
+     ["tests/test_business.py"]),
+    ("FR-18", "Outcome-fee calculator: fixed fee + per-metric improvement points x unit price, cap applied, out-of-period measurements excluded, declines never billed; every input and intermediate step is emitted so a third party can recompute the invoice from the frozen bundles",
+     ["agent_ready_lab/business/fees.py"],
+     ["tests/test_business.py"]),
+    ("FR-19", "Client report (Markdown) generated only from the frozen records: baseline, applied optimizations from the evidence trail, re-measurement and comparison, the fee trace, and what could not be measured",
+     ["agent_ready_lab/business/report.py"],
+     ["tests/test_business.py"]),
 ]
 
 DECISIONS = [
@@ -115,6 +142,22 @@ def _facts() -> dict:
              .get("detail", "")}
             for e in ok
         ]
+    opath = ROOT / "results" / "optimization.json"
+    if opath.exists():
+        data = json.loads(opath.read_text(encoding="utf-8"))
+        facts["optimization"] = {
+            "url": data["url"],
+            "before": data["before"]["score"],
+            "after_html": data["after_html"]["score"],
+            "after_pack": data["after_pack"]["score"],
+            "changes": len(data["optimization"]["changes"]),
+            "manual": len(data["optimization"]["manual"]),
+        }
+    fpath = ROOT / "results" / "business" / "fee-example.json"
+    if fpath.exists():
+        data = json.loads(fpath.read_text(encoding="utf-8"))
+        facts["fee_example"] = {
+            "total": data["fee"]["total_jpy"], "status": data["fee"]["status"]}
     tests = sorted((ROOT / "tests").glob("test_*.py"))
     facts["test_files"] = [t.name for t in tests]
     count = 0
@@ -143,6 +186,17 @@ def _brd(f: dict) -> str:
             "attempts recorded as failures.\n\n| Site | Score |\n|---|---:|\n"
             + rows + "\n"
         )
+    if "optimization" in f:
+        o = f["optimization"]
+        measured += (
+            f"\nOptimizer effect, measured on {o['url']}: score {o['before']} "
+            f"before, {o['after_html']} after the page fixes, {o['after_pack']} "
+            f"after the installation pack ({o['changes']} recorded changes, "
+            f"{o['manual']} items left to manual work). The sample outcome-fee "
+            f"calculation in results/business totals "
+            f"¥{f['fee_example']['total']:,} (status: "
+            f"{f['fee_example']['status']}).\n"
+        )
     return f"""{HEADER}
 # BRD — Agent-Ready JP (agent-ready-jp-lab)
 
@@ -165,6 +219,19 @@ its evidence and a concrete improvement note in Japanese. A generator
 produces a marked llms.txt draft from the same parse. The same checks run
 in a browser app (JavaScript port), which also offers an opt-in
 in-browser LLM for auxiliary language judgment and draft generation.
+
+On top of the diagnosis sits the rest of the service: an optimizer that
+mechanically fixes what a static edit can fix (insertions and attribute
+additions only, every fix recorded, inferred content marked as a draft)
+and separates what it cannot reach as manual work with reasons; an
+installation pack (llms.txt, a robots.txt proposal, the fixed HTML) with
+the effect re-measured under the same conditions; and a business layer
+that runs the service on outcome-based fees — frozen baselines, an
+append-only evidence trail, two billed outcome metrics (agent
+task-completion rate; AI citation / recommendation rate over a versioned
+question panel), a comparability rule that refuses to subtract numbers
+measured under different conditions, and a fee calculator whose inputs
+and intermediate steps are all printed for third-party recomputation.
 {measured}
 ## Outcome unit
 
@@ -228,11 +295,20 @@ def _sdd(f: dict) -> str:
 | agent_ready_lab/score.py | Orchestration: fetch → parse → check → aggregate |
 | agent_ready_lab/report.py | Japanese text report and Markdown results table |
 | agent_ready_lab/generate.py | llms.txt draft generation from a parsed page |
-| agent_ready_lab/cli.py | diagnose / generate / batch / docs subcommands |
+| agent_ready_lab/optimize.py | Mechanical fixes (insertions / attribute additions only), change records, manual separation, robots.txt proposal, installation pack, before/after effect measurement |
+| agent_ready_lab/cli.py | diagnose / generate / batch / optimize / pack / effect / biz / docs subcommands |
+| agent_ready_lab/business/engagements.py | Engagement registry: clients, contract terms (fixed fee, unit prices, cap, period) as JSON |
+| agent_ready_lab/business/evidence.py | Append-only per-engagement evidence trail (JSONL) |
+| agent_ready_lab/business/tasks.py | Outcome metric A: task-completion simulator over a bounded crawl, industry templates |
+| agent_ready_lab/business/citations.py | Outcome metric B: versioned question panels, deterministic judge, opt-in live runs via the Anthropic helper |
+| agent_ready_lab/business/measure.py | Frozen measurement bundles, condition versioning, comparability rule |
+| agent_ready_lab/business/fees.py | Outcome-fee calculator with a fully traced, reproducible calculation |
+| agent_ready_lab/business/report.py | Client report (Markdown) assembled from the frozen records only |
 | web/checks.js | JavaScript port of parse + checks (same IDs, weights, thresholds) |
-| web/app.js | Browser UI: URL mode, paste mode, samples, fixture self-diagnosis, opt-in LLM |
+| web/optimize.js | JavaScript port of the optimizer (same fixes and wording) |
+| web/app.js | Browser UI: URL mode, paste mode, samples, fixture self-diagnosis, optimizer, opt-in LLM |
 | web/samples_data.js | Generated from results/measurement.json |
-| web/fixtures_data.js | Generated from tests/fixtures plus the Python test stubs |
+| web/fixtures_data.js | Generated from tests/fixtures plus the Python test stubs and optimizer expectations |
 
 ## Design decisions
 

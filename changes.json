@@ -1,1 +1,183 @@
-{"changes":[{"approver":"Jeff (instruction of 2026-12-07: build a Japanese-specialized version of the Ora-style agent-readiness service)","author":"Muse (AI)","change_type":"evaluation","datetime":"2026-12-07","decision":"adopted","decision_reason":"Per Jeff's instruction. The service structure (free diagnostic, agent layer, monitoring concept) follows the public description of Ora (TechCrunch 2026-12-02); the check catalogue, weights and all wording are original. Ora's 'up to 45x' token figure is that company's unverified claim and is not used in scoring.","outcome_metrics_after":"Check catalogue fixed and published in README and docs/generated/PRD.md; weights asserted to sum to 100 by tests/test_checks.py.","outcome_metrics_before":"No evaluation existed; the project did not exist.","purpose":"Define the evaluation itself: 17 checks with public weights summing to 100 (general 60: G1-G10; Japanese-specific 40: J1-J7), the scoring rule (unknown items are 判定不能, excluded from the denominator, never guessed), and the token estimator behind G10 (CJK char = 1 token, other non-space runs at 4 chars/token, same estimator on both sides of the ratio).","regression_result":"Full Python test suite passes (39 tests).","requirement_ids":["FR-02","FR-04"],"reviewer":"記録なし"},{"approver":"Jeff (instruction of 2026-12-07)","author":"Muse (AI)","change_type":"implementation","datetime":"2026-12-07","decision":"adopted","decision_reason":"Per Jeff's instruction; same lab conventions as the sibling projects (stdlib only, changes records, generated docs, CI file, MIT license).","outcome_metrics_after":"Engine complete; outcome measured by the batch run recorded separately below (8 sites).","outcome_metrics_before":"Outcome (a site diagnosed and reported with per-item evidence): 0 sites.","purpose":"Initial build of the Python diagnostic engine: GET-only fetching with charset-aware decoding (incl. Shift_JIS via cp932), static HTML parsing, the 17 checks, scoring, Japanese text/Markdown reports, the llms.txt draft generator, and the diagnose/generate/batch/docs CLI. Standard library only, no API key.","regression_result":"Full Python test suite passes (39 tests), including fixture scoring (good fixture >= 85, bad fixture <= 50), unknown-handling and robots.txt semantics tests. No network-dependent tests.","requirement_ids":["FR-01","FR-03","FR-05"],"reviewer":"Muse (verification: test suite run, CLI smoke test against https://example.com/)"},{"approver":"Jeff (instruction of 2026-12-07)","author":"Muse (AI)","change_type":"measurement","datetime":"2026-12-06","decision":"adopted","decision_reason":"Measurement conditions are stated in the results: browser user-agent, GET only, same-origin /robots.txt, /llms.txt and sitemap as the only extra fetches.","outcome_metrics_after":"Outcome: 8 sites diagnosed and reported with per-item evidence (Yahoo!ショッピング 56, 三菱UFJ銀行 61, 東京都 66, 京王電鉄 62, Yahoo!ニュース 68, freee 77, Vercel 89, MongoDB 78). Token-efficiency ratios measured: 63.8 / 8.2 / 28.3 / 6.8 / 22.4 / 7.7 / 155.9 / 68.8 respectively. 8 pre-substitution fetch failures recorded in results/measurement.md (楽天市場 bot-block page, Amazon.co.jp no extractable text, ZOZO / JR東日本 / JR西日本 / 東京メトロ / JR東海 / JR九州 / NHKニュース / 朝日新聞 HTTP 403 group, Vercel first-attempt timeout with successful retry).","outcome_metrics_before":"Outcome: 0 sites diagnosed and reported.","purpose":"Batch-measure real sites (top pages only, GET only, no form submission) and save per-site, per-item results under results/. Sites that could not be fetched are recorded as failures and substituted, with the failures kept in the record.","regression_result":"Published stage values reproduce from results/measurement.json; a sample llms.txt draft was generated from a measured site (results/sample-llms-draft.txt, from freee).","requirement_ids":["FR-06"],"reviewer":"Muse (verification: results files inspected, scores cross-checked against per-item tables)"},{"approver":"Jeff (instruction of 2026-12-07: implement as a browser-driven app with an in-browser LLM)","author":"Muse (AI)","change_type":"implementation","datetime":"2026-12-07","decision":"adopted","decision_reason":"Per Jeff's additional instruction. The deterministic score completes without the LLM; the LLM never substitutes for a deterministic check.","outcome_metrics_after":"Browser app complete. Deterministic side verified in a real (headless) Chromium: fixture self-diagnosis scores good 97 / bad 18 with all 17 per-item fractions identical to the Python implementation; bundled samples load (16 entries incl. failure records); llms.txt draft generation works in-browser. LLM side: integration implemented, but model loading and inference are 未検証 in this environment (the test browser could not reach external CDNs); the model repository and onnx/model_q4f16.onnx file existence were verified via the Hugging Face API. Browser-LLM output is not part of the Python-side measured results.","outcome_metrics_before":"Outcome unchanged (8 sites, Python-side measurement). Browser app did not exist.","purpose":"Add the browser app (web/): the same 17 checks and weights ported to JavaScript (Python module remains the definition of record), URL mode with automatic fallback to paste mode when CORS blocks fetching, measured samples bundled as data (web/samples_data.js, regenerable via web/build_data.py), a fixture self-diagnosis mode, and the opt-in in-browser LLM (Transformers.js + LiquidAI LFM2.5-1.2B-JP-202606-ONNX q4f16, WebGPU) restricted to auxiliary language judgment and llms.txt draft generation, with size, Cache API storage, deletion method, source and license (LFM Open License v1.0) disclosed before any download.","regression_result":"Python test suite still passes (39 tests) after regeneration of web/samples_data.js and web/fixtures_data.js via web/build_data.py (payloads identical to the previous files). node --check passes for web/checks.js and web/app.js.","requirement_ids":["FR-07","FR-08","FR-09"],"reviewer":"Muse (verification: headless-Chromium run of the app, per-item JS/Python parity comparison on both fixtures)"},{"approver":"Jeff (instruction of 2026-12-07)","author":"Muse (AI)","change_type":"implementation","datetime":"2026-12-07","decision":"adopted","decision_reason":"Same documentation conventions as the sibling labs.","outcome_metrics_after":"docs/generated/ contains all five documents; the check catalogue in PRD.md is harvested from the code at generation time and matches the README table (17 checks, weights sum to 100).","outcome_metrics_before":"Outcome unchanged (8 sites).","purpose":"Add generate_docs.py (BRD/PRD/SDD/TSD/TRACEABILITY generated from the live check catalogue, results and test counts), pyproject.toml, and these change records.","regression_result":"Full Python test suite passes (39 tests); generate_docs.py runs cleanly both directly and via `python -m agent_ready_lab docs`.","requirement_ids":["FR-10"],"reviewer":"Muse (verification: generated documents inspected)"}],"notes":"Unknown values are written as 記録なし and never guessed. Evaluation-side changes (the check catalogue, weights, thresholds) are recorded separately from implementation changes and require human approval.","project":"agent-ready-jp-lab","schema":"changes/v1 (same conventions as the sibling labs: rag-eval-lab, trading-research-agents-lab)"}
+{
+ "changes": [
+  {
+   "approver": "Jeff (instruction of 2026-12-07: build a Japanese-specialized version of the Ora-style agent-readiness service)",
+   "author": "Muse (AI)",
+   "change_type": "evaluation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Per Jeff's instruction. The service structure (free diagnostic, agent layer, monitoring concept) follows the public description of Ora (TechCrunch 2026-12-02); the check catalogue, weights and all wording are original. Ora's 'up to 45x' token figure is that company's unverified claim and is not used in scoring.",
+   "outcome_metrics_after": "Check catalogue fixed and published in README and docs/generated/PRD.md; weights asserted to sum to 100 by tests/test_checks.py.",
+   "outcome_metrics_before": "No evaluation existed; the project did not exist.",
+   "purpose": "Define the evaluation itself: 17 checks with public weights summing to 100 (general 60: G1-G10; Japanese-specific 40: J1-J7), the scoring rule (unknown items are 判定不能, excluded from the denominator, never guessed), and the token estimator behind G10 (CJK char = 1 token, other non-space runs at 4 chars/token, same estimator on both sides of the ratio).",
+   "regression_result": "Full Python test suite passes (39 tests).",
+   "requirement_ids": [
+    "FR-02",
+    "FR-04"
+   ],
+   "reviewer": "記録なし"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Per Jeff's instruction; same lab conventions as the sibling projects (stdlib only, changes records, generated docs, CI file, MIT license).",
+   "outcome_metrics_after": "Engine complete; outcome measured by the batch run recorded separately below (8 sites).",
+   "outcome_metrics_before": "Outcome (a site diagnosed and reported with per-item evidence): 0 sites.",
+   "purpose": "Initial build of the Python diagnostic engine: GET-only fetching with charset-aware decoding (incl. Shift_JIS via cp932), static HTML parsing, the 17 checks, scoring, Japanese text/Markdown reports, the llms.txt draft generator, and the diagnose/generate/batch/docs CLI. Standard library only, no API key.",
+   "regression_result": "Full Python test suite passes (39 tests), including fixture scoring (good fixture >= 85, bad fixture <= 50), unknown-handling and robots.txt semantics tests. No network-dependent tests.",
+   "requirement_ids": [
+    "FR-01",
+    "FR-03",
+    "FR-05"
+   ],
+   "reviewer": "Muse (verification: test suite run, CLI smoke test against https://example.com/)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "measurement",
+   "datetime": "2026-12-06",
+   "decision": "adopted",
+   "decision_reason": "Measurement conditions are stated in the results: browser user-agent, GET only, same-origin /robots.txt, /llms.txt and sitemap as the only extra fetches.",
+   "outcome_metrics_after": "Outcome: 8 sites diagnosed and reported with per-item evidence (Yahoo!ショッピング 56, 三菱UFJ銀行 61, 東京都 66, 京王電鉄 62, Yahoo!ニュース 68, freee 77, Vercel 89, MongoDB 78). Token-efficiency ratios measured: 63.8 / 8.2 / 28.3 / 6.8 / 22.4 / 7.7 / 155.9 / 68.8 respectively. 8 pre-substitution fetch failures recorded in results/measurement.md (楽天市場 bot-block page, Amazon.co.jp no extractable text, ZOZO / JR東日本 / JR西日本 / 東京メトロ / JR東海 / JR九州 / NHKニュース / 朝日新聞 HTTP 403 group, Vercel first-attempt timeout with successful retry).",
+   "outcome_metrics_before": "Outcome: 0 sites diagnosed and reported.",
+   "purpose": "Batch-measure real sites (top pages only, GET only, no form submission) and save per-site, per-item results under results/. Sites that could not be fetched are recorded as failures and substituted, with the failures kept in the record.",
+   "regression_result": "Published stage values reproduce from results/measurement.json; a sample llms.txt draft was generated from a measured site (results/sample-llms-draft.txt, from freee).",
+   "requirement_ids": [
+    "FR-06"
+   ],
+   "reviewer": "Muse (verification: results files inspected, scores cross-checked against per-item tables)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07: implement as a browser-driven app with an in-browser LLM)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Per Jeff's additional instruction. The deterministic score completes without the LLM; the LLM never substitutes for a deterministic check.",
+   "outcome_metrics_after": "Browser app complete. Deterministic side verified in a real (headless) Chromium: fixture self-diagnosis scores good 97 / bad 18 with all 17 per-item fractions identical to the Python implementation; bundled samples load (16 entries incl. failure records); llms.txt draft generation works in-browser. LLM side: integration implemented, but model loading and inference are 未検証 in this environment (the test browser could not reach external CDNs); the model repository and onnx/model_q4f16.onnx file existence were verified via the Hugging Face API. Browser-LLM output is not part of the Python-side measured results.",
+   "outcome_metrics_before": "Outcome unchanged (8 sites, Python-side measurement). Browser app did not exist.",
+   "purpose": "Add the browser app (web/): the same 17 checks and weights ported to JavaScript (Python module remains the definition of record), URL mode with automatic fallback to paste mode when CORS blocks fetching, measured samples bundled as data (web/samples_data.js, regenerable via web/build_data.py), a fixture self-diagnosis mode, and the opt-in in-browser LLM (Transformers.js + LiquidAI LFM2.5-1.2B-JP-202606-ONNX q4f16, WebGPU) restricted to auxiliary language judgment and llms.txt draft generation, with size, Cache API storage, deletion method, source and license (LFM Open License v1.0) disclosed before any download.",
+   "regression_result": "Python test suite still passes (39 tests) after regeneration of web/samples_data.js and web/fixtures_data.js via web/build_data.py (payloads identical to the previous files). node --check passes for web/checks.js and web/app.js.",
+   "requirement_ids": [
+    "FR-07",
+    "FR-08",
+    "FR-09"
+   ],
+   "reviewer": "Muse (verification: headless-Chromium run of the app, per-item JS/Python parity comparison on both fixtures)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Same documentation conventions as the sibling labs.",
+   "outcome_metrics_after": "docs/generated/ contains all five documents; the check catalogue in PRD.md is harvested from the code at generation time and matches the README table (17 checks, weights sum to 100).",
+   "outcome_metrics_before": "Outcome unchanged (8 sites).",
+   "purpose": "Add generate_docs.py (BRD/PRD/SDD/TSD/TRACEABILITY generated from the live check catalogue, results and test counts), pyproject.toml, and these change records.",
+   "regression_result": "Full Python test suite passes (39 tests); generate_docs.py runs cleanly both directly and via `python -m agent_ready_lab docs`.",
+   "requirement_ids": [
+    "FR-10"
+   ],
+   "reviewer": "Muse (verification: generated documents inspected)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07: build the optimization half of the service)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "The diagnosis alone does not change any site; the Ora-style service needs the adaptation layer that fixes a page without a rebuild.",
+   "outcome_metrics_after": "Optimizer fixes lang/charset/meta description+OGP/JSON-LD/form labels+autocomplete+inputmode/image alt drafts with insertions and attribute additions only; change list, pack/manual split and robots proposal included. Bad fixture: 18 -> 50 after fixes, 60 after the pack. Tests: 55 pass (39 existing + 16 new).",
+   "outcome_metrics_before": "Diagnosis and an llms.txt draft only; no way to fix a page or measure the effect of a fix.",
+   "purpose": "Add agent_ready_lab/optimize.py (mechanical fixes, change records, manual separation with reasons, robots.txt proposal as a diff, installation pack writer, before/after/after-pack effect measurement) and the optimize/pack/effect CLI subcommands.",
+   "regression_result": "Full Python test suite passes (55 tests at this point); visible body text and element structure asserted unchanged by the optimizer tests.",
+   "requirement_ids": [
+    "FR-11",
+    "FR-12"
+   ],
+   "reviewer": "Muse (verification: tests, fixture before/after, pack folder contents inspected)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "measurement",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Effect claims must come from a real measured site, re-scored under the same conditions, including the items that do not improve.",
+   "outcome_metrics_after": "freee (fresh fetch 2026-12-07): score 77 before, 77 after page fixes (nothing on the page itself left to fix; all 117 images already carry alt), 88 after the installation pack (llms.txt). Remaining items G4 (no h1), G10, J5 are manual. Saved to results/optimization.json, results/optimization.md and results/optimization-pack/.",
+   "outcome_metrics_before": "freee diagnosis 77 (2026-12-06 batch); no effect measurement existed.",
+   "purpose": "Run the effect measurement on one real site and save the before/after record and the installation pack.",
+   "regression_result": "No code change in this entry; numbers reproduced by re-running `python -m agent_ready_lab effect https://www.freee.co.jp/`.",
+   "requirement_ids": [
+    "FR-12"
+   ],
+   "reviewer": "Muse (verification: results/optimization.md item table inspected)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "The browser app is the product surface; the optimizer must run there too, deterministically and without an LLM, and the port must be provably identical to Python.",
+   "outcome_metrics_after": "web/optimize.js ports the optimizer; the app shows fixed HTML (downloadable), the change list, the pack/manual split and before/after/after-pack scores. Fixture self-diagnosis extended: headless Chromium verification shows good 97 -> 97 -> 97 (no changes) and bad 18 -> 50 -> 60 with change items [G3, G5, G5, G7, G7, J1, J2, J3] and converted_from shift_jis, identical to the Python expectations embedded by web/build_data.py.",
+   "outcome_metrics_before": "Browser app diagnosed and drafted llms.txt only; no optimization in the browser.",
+   "purpose": "Port the optimizer to JavaScript (web/optimize.js), wire the optimize UI into web/app.js and web/index.html, and embed Python optimizer expectations into web/fixtures_data.js via web/build_data.py for the fixture self-diagnosis.",
+   "regression_result": "node --check passes for checks.js/optimize.js/app.js; fixture parity verified in headless Chromium (both fixtures MATCH on scores, change items and charset conversion).",
+   "requirement_ids": [
+    "FR-13"
+   ],
+   "reviewer": "Muse (verification: headless Chromium dump-dom comparison against Python expectations)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07: build everything needed to run this as an outcome-based service)",
+   "author": "Muse (AI)",
+   "change_type": "implementation",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "Outcome-based fees are only defensible if outcomes are measurable, baselined, evidenced and reproducible; these modules are that machinery.",
+   "outcome_metrics_after": "agent_ready_lab/business/ provides: engagement registry with contract terms (fixed fee, per-metric unit prices, cap, period); append-only evidence trail fed automatically by the optimizer; task-completion simulator (bounded GET-only crawl, EC/SaaS/travel templates, per-task evidence); citation/recommendation panels (20 fixed questions per industry, versioned, deterministic judge, opt-in budget-capped live runs via the Anthropic helper, dry-run always available); frozen baselines with a comparability rule (condition mismatch -> not computable, no fee); a fully traced fee calculator; and a Markdown client report generated from the frozen records only. Tests: 72 pass (55 + 17 new).",
+   "outcome_metrics_before": "No business layer: no engagements, no outcome metrics, no baselines, no fee calculation, no client report.",
+   "purpose": "Build the outcome-based business modules (FR-14 to FR-19) and the biz CLI subcommands (engagement-add/list, measure, fee, report).",
+   "regression_result": "Full Python test suite passes (72 tests); no existing test modified or broken.",
+   "requirement_ids": [
+    "FR-14",
+    "FR-15",
+    "FR-16",
+    "FR-17",
+    "FR-18",
+    "FR-19"
+   ],
+   "reviewer": "Muse (verification: tests incl. fake-site crawl, fee edge cases — cap, decline, not-comparable, out-of-period)"
+  },
+  {
+   "approver": "Jeff (instruction of 2026-12-07)",
+   "author": "Muse (AI)",
+   "change_type": "measurement",
+   "datetime": "2026-12-07",
+   "decision": "adopted",
+   "decision_reason": "The business layer must be demonstrated on real measurements, including a live citation panel within the US$1 cap and an honest fee example.",
+   "outcome_metrics_after": "Sample engagement freee (SaaS, terms marked provisional in the record: fixed JPY 100,000; task JPY 5,000/pt; citation JPY 8,000/pt; cap JPY 500,000; period 2026-12-01 to 2027-03-31). Baseline: diagnosis 77, task-completion rate 1.0 over judged tasks (application-form task unknown — no form with 2+ fields in the 30-page crawl), citation panel live run 1: mention 0.80 (16/20), recommendation 0.20 (4/20). Remeasure (top-page optimization simulation + live panel run 2): task rate 1.0, recommendation 0.10 — the citation rate moved on an unchanged site (model-side variability, recorded as a limitation). Fee example: JPY 100,000 fixed fee only (task delta +0.00 pt; citation delta -10.00 pt bills 0 under the no-billing-on-decline rule). Actual API cost: US$0.0823 total (two live panel runs) against the US$1 cap; pre-run estimate upper bound US$0.0414 per run. Records in results/business/ (engagements.json, freee/evidence.jsonl, freee/measurements/, fee-example.json/.md, report.md).",
+   "outcome_metrics_before": "No baseline, no citation measurement, no fee example existed.",
+   "purpose": "Run one real engagement end to end (baseline, optimization evidence, remeasurement, fee, client report) on freee and save the records.",
+   "regression_result": "No code change in this entry; fee recomputed from the frozen bundles by `python -m agent_ready_lab biz fee`.",
+   "requirement_ids": [
+    "FR-14",
+    "FR-15",
+    "FR-16",
+    "FR-17",
+    "FR-18",
+    "FR-19"
+   ],
+   "reviewer": "Muse (verification: report.md and fee-example.md inspected; evidence trail chronology checked)"
+  }
+ ],
+ "notes": "Unknown values are written as 記録なし and never guessed. Evaluation-side changes (the check catalogue, weights, thresholds) are recorded separately from implementation changes and require human approval.",
+ "project": "agent-ready-jp-lab",
+ "schema": "changes/v1 (same conventions as the sibling labs: rag-eval-lab, trading-research-agents-lab)"
+}
