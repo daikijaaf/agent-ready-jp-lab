@@ -14,3 +14,12 @@
 | FR-08 Browser app | web/index.html, web/app.js, web/fixtures_data.js | verified against the Python implementation on the same fixtures |
 | FR-09 Opt-in in-browser LLM (Transformers.js + LiquidAI LFM2.5-1.2B-JP-202606-ONNX q4f16, WebGPU) | web/app.js, web/index.html | — |
 | FR-10 Change records in changes.json / changes.md; documentation generated from code and results | generate_docs.py | — |
+| FR-11 Optimizer | agent_ready_lab/optimize.py | tests/test_optimize.py |
+| FR-12 Installation pack and effect measurement | agent_ready_lab/optimize.py, agent_ready_lab/generate.py | tests/test_optimize.py |
+| FR-13 Browser app | web/optimize.js, web/app.js, web/index.html, web/build_data.py | web fixture self-diagnosis mode (in-app), verified in headless Chromium |
+| FR-14 Engagement registry and evidence trail | agent_ready_lab/business/engagements.py, agent_ready_lab/business/evidence.py | tests/test_business.py |
+| FR-15 Outcome metric A — agent task-completion rate | agent_ready_lab/business/tasks.py | tests/test_business.py |
+| FR-16 Outcome metric B — AI citation / recommendation rate | agent_ready_lab/business/citations.py, agent_ready_lab/business/panels/ | tests/test_business.py |
+| FR-17 Baselines and re-measurement | agent_ready_lab/business/measure.py | tests/test_business.py |
+| FR-18 Outcome-fee calculator | agent_ready_lab/business/fees.py | tests/test_business.py |
+| FR-19 Client report (Markdown) generated only from the frozen records | agent_ready_lab/business/report.py | tests/test_business.py |

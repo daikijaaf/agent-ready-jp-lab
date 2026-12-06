@@ -22,6 +22,19 @@ produces a marked llms.txt draft from the same parse. The same checks run
 in a browser app (JavaScript port), which also offers an opt-in
 in-browser LLM for auxiliary language judgment and draft generation.
 
+On top of the diagnosis sits the rest of the service: an optimizer that
+mechanically fixes what a static edit can fix (insertions and attribute
+additions only, every fix recorded, inferred content marked as a draft)
+and separates what it cannot reach as manual work with reasons; an
+installation pack (llms.txt, a robots.txt proposal, the fixed HTML) with
+the effect re-measured under the same conditions; and a business layer
+that runs the service on outcome-based fees — frozen baselines, an
+append-only evidence trail, two billed outcome metrics (agent
+task-completion rate; AI citation / recommendation rate over a versioned
+question panel), a comparability rule that refuses to subtract numbers
+measured under different conditions, and a fee calculator whose inputs
+and intermediate steps are all printed for third-party recomputation.
+
 Measured at generation time: 8 sites diagnosed and reported with per-item evidence, 8 fetch attempts recorded as failures.
 
 | Site | Score |
@@ -34,6 +47,8 @@ Measured at generation time: 8 sites diagnosed and reported with per-item eviden
 | SaaS（freee） | 77 |
 | 海外比較（Vercel） | 89 |
 | 海外比較（MongoDB） | 78 |
+
+Optimizer effect, measured on https://www.freee.co.jp/: score 77 before, 77 after the page fixes, 88 after the installation pack (0 recorded changes, 3 items left to manual work). The sample outcome-fee calculation in results/business totals ¥100,000 (status: ok).
 
 ## Outcome unit
 
